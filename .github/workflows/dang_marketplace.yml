@@ -1,0 +1,31 @@
+# Đăng Smart VScode lên VS Code Marketplace mỗi khi có bản mới trên GitHub Releases.
+# Dùng Trusted Publishing (OIDC): không có mã PAT nào được lưu ở đây hay trên máy.
+# Cài đặt 1 lần ở marketplace.visualstudio.com/manage > publisher trungquam > Trusted Publishing.
+name: Dang len kho Extension
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ban:
+        description: "Bản cần đăng, ví dụ 9.1.0"
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tải file vsix của bản
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || format('v{0}', inputs.ban) }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*.vsix" --dir out
+      - name: Đăng lên Marketplace
+        run: npx --yes @vscode/vsce@latest publish --oidc --packagePath out/*.vsix
