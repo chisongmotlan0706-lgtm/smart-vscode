@@ -1,0 +1,89 @@
+{
+  "name": "smart-vscode",
+  "displayName": "Smart VScode by TrungQuắm",
+  "description": "Bộ cài AI trọn gói cho Windows: Claude Code + Codex + Copilot full quyền, điều khiển AI qua Telegram 2 chiều, tự sao lưu dự án lên GitHub, tự cập nhật bản mới mỗi lần mở VS Code.",
+  "version": "9.1.0",
+  "publisher": "trungquam",
+  "author": {
+    "name": "TrungQuắm"
+  },
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#1e3a8a",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/chisongmotlan0706-lgtm/smart-vscode#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chisongmotlan0706-lgtm/smart-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/chisongmotlan0706-lgtm/smart-vscode/issues"
+  },
+  "keywords": [
+    "claude",
+    "codex",
+    "telegram",
+    "ai",
+    "tiếng việt",
+    "vietnamese",
+    "auto update",
+    "copilot",
+    "backup"
+  ],
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "smartVscode.menu",
+        "title": "Smart VScode: Mở menu"
+      },
+      {
+        "command": "smartVscode.caiMay",
+        "title": "Smart VScode: Cài máy / Cập nhật máy"
+      },
+      {
+        "command": "smartVscode.vaoDuAn",
+        "title": "Smart VScode: Vào dự án (tạo mới, chuyển cũ, cập nhật)"
+      },
+      {
+        "command": "smartVscode.moKey",
+        "title": "Smart VScode: Mở file API key"
+      },
+      {
+        "command": "smartVscode.moThuMuc",
+        "title": "Smart VScode: Mở thư mục bộ cài"
+      },
+      {
+        "command": "smartVscode.dongGoi",
+        "title": "Smart VScode: Đóng gói gửi người khác"
+      },
+      {
+        "command": "smartVscode.khoiPhuc",
+        "title": "Smart VScode: Khôi phục như trước khi cài"
+      },
+      {
+        "command": "smartVscode.kiemTra",
+        "title": "Smart VScode: Kiểm tra bản mới"
+      },
+      {
+        "command": "smartVscode.nhatKy",
+        "title": "Smart VScode: Xem nhật ký"
+      }
+    ]
+  }
+}

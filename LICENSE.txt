@@ -1,0 +1,10 @@
+Copyright (c) 2026 TrungQuắm. All rights reserved.
+
+Smart VScode by TrungQuắm is free to install and use.
+You may not resell, repackage or redistribute it under another name.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
+ARISING FROM THE USE OF THE SOFTWARE.
+
+Bundled third-party component: opusenc.exe (Opus Tools), see kit/he_thong/opusenc_LICENSE.txt.
