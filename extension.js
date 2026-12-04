@@ -193,6 +193,47 @@ async function apDung(ctx) {
   } finally { try { fs.unlinkSync(fKhoa); } catch (e) { /* bỏ qua */ } }
 }
 
+// Cầu nối Telegram chạy ngầm ngoài VS Code (node.exe, bật cùng Windows). Extension chỉ chép file mới vào máy; bản cầu nối
+// trước 9.2.0 KHÔNG biết tự chạy lại khi file đổi, nên trên các máy khác nó cứ chạy mã cũ trong bộ nhớ tới khi tắt máy.
+// Mỗi lần mở VS Code: cầu nối đang chạy mà cũ hơn file trên đĩa quá 10 phút (bản mới tự chạy lại lúc rảnh trong 30 giây)
+// và đang rảnh (không có AI nào đang chạy dưới nó) thì tắt nó; file .vbs bật lại bản mới sau 15 giây, không thì em tự bật.
+const CAU_CU_HON = 10 * PHUT;
+function chayPS(lenh) {
+  return new Promise((xong) => cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', lenh],
+    { windowsHide: true, timeout: 60000 }, (loi, ra) => xong(loi ? '' : String(ra || ''))));
+}
+const PS_CAU = "@(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" -ErrorAction SilentlyContinue | Where-Object { " +
+  "$_.CommandLine -match 'BoCaiAI[\\\\/]telegram_2_chieu\\.js\"?\\s*$' })";
+async function cauNoiDangChay() {
+  const ra = await chayPS(PS_CAU + " | ForEach-Object { $p = $_; $con = @(Get-CimInstance Win32_Process -Filter ('ParentProcessId=' + $p.ProcessId) " +
+    "-ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('powershell.exe','conhost.exe') }).Count; " +
+    "'' + $p.ProcessId + '|' + ([DateTimeOffset]$p.CreationDate).ToUnixTimeMilliseconds() + '|' + $con }");
+  return ra.split(/\r?\n/).map((d) => /^(\d+)\|(\d+)\|(\d+)/.exec(d.trim())).filter(Boolean)
+    .map((m) => ({ pid: Number(m[1]), luc: Number(m[2]), con: Number(m[3]) }));
+}
+async function chayLaiCauNoiCu() {
+  const fCau = path.join(D.RIENG, 'telegram_2_chieu.js');
+  const fVbs = path.join(D.RIENG, 'telegram_2_chieu.vbs');
+  if (!fs.existsSync(fCau) || !fs.existsSync(path.join(D.RIENG, 'telegram.json'))) return;
+  const fKhoa = path.join(D.RIENG, 'smart_vscode_chay_lai_cau_noi.lock');
+  if (!khoaFile(fKhoa, 5 * PHUT)) return;
+  try {
+    const sua = fs.statSync(fCau).mtimeMs;
+    const ds = await cauNoiDangChay();
+    const cu = ds.filter((x) => x.luc && x.luc < sua - CAU_CU_HON);
+    if (!cu.length) return;
+    if (cu.some((x) => x.con > 0)) { ghi('Cầu nối Telegram đang chạy bản cũ nhưng AI đang làm việc: lần mở VS Code sau em chạy lại.'); return; }
+    for (const x of cu) { try { process.kill(x.pid); } catch (e) { /* đã tắt */ } }
+    ghi('Cầu nối Telegram đang chạy bản cũ (bật từ ' + new Date(cu[0].luc).toLocaleString('vi-VN') + '): đã tắt để chạy bản mới.');
+    await new Promise((r) => setTimeout(r, 25000));
+    if (!(await cauNoiDangChay()).length && fs.existsSync(fVbs)) {
+      cp.spawn('wscript.exe', [fVbs], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      ghi('Đã bật lại cầu nối Telegram.');
+    }
+  } catch (e) { ghi('Chưa chạy lại được cầu nối Telegram: ' + e.message); }
+  finally { try { fs.unlinkSync(fKhoa); } catch (e) { /* bỏ qua */ } }
+}
+
 // Phần chạy ngầm của máy: giống bộ cài chép (cai_may_moi.ps1 mục 4, 6d) nhưng không hỏi gì, không gọi AI (không tốn quota)
 async function capNhatMay(kit) {
   const he = path.join(kit, 'he_thong');
@@ -413,23 +454,29 @@ async function activate(context) {
   D = duongDan();
   kenh = vscode.window.createOutputChannel('Smart VScode');
   context.subscriptions.push(kenh);
-  for (const id of Object.keys(LENH)) context.subscriptions.push(vscode.commands.registerCommand('smartVscode.' + id, LENH[id]));
+  // Bản 9.1.0 mang mã cũ trungquam.smart-vscode (tên này trên Marketplace đã có người dùng): gỡ đi, chỉ giữ bản này.
+  // Phải gỡ TRƯỚC khi đăng ký lệnh: bản cũ còn chạy thì đã giữ các lệnh smartVscode.*, đăng ký trùng là VS Code báo lỗi
+  // và cả extension dừng (không gỡ được bản cũ, không bật Đồng bộ Telegram) ở mọi lần mở sau.
+  const CU = 'trungquam.smart-vscode';
+  const toi = String((context.extension && context.extension.id) || '').toLowerCase();
+  if (toi && toi !== CU && vscode.extensions.getExtension(CU)) {
+    vscode.commands.executeCommand('workbench.extensions.uninstallExtension', CU).then(() => ghi('Đã gỡ bản cũ ' + CU + ' (lần mở VS Code sau chạy đủ).'), (e) => ghi('Chưa gỡ được bản cũ: ' + e.message));
+  }
+  for (const id of Object.keys(LENH)) {
+    try { context.subscriptions.push(vscode.commands.registerCommand('smartVscode.' + id, LENH[id])); }
+    catch (e) { ghi('Lệnh smartVscode.' + id + ' đang do bản cũ giữ: ' + e.message); }
+  }
   if (process.platform !== 'win32') { ghi('Smart VScode chỉ chạy trên Windows.'); return; }
   thanh = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   thanh.command = 'smartVscode.menu';
   context.subscriptions.push(thanh);
   hienThanh();
-  // Bản 9.1.0 mang mã cũ trungquam.smart-vscode (tên này trên Marketplace đã có người dùng): gỡ đi, chỉ giữ bản này.
-  const CU = 'trungquam.smart-vscode';
-  const toi = String((context.extension && context.extension.id) || '').toLowerCase();
-  if (toi && toi !== CU && vscode.extensions.getExtension(CU)) {
-    vscode.commands.executeCommand('workbench.extensions.uninstallExtension', CU).then(() => ghi('Đã gỡ bản cũ ' + CU + '.'), (e) => ghi('Chưa gỡ được bản cũ: ' + e.message));
-  }
   const boQua = goBanLeCu();
   chayTienIch(context, TIEN_ICH.filter((p) => !p.sauApDung), boQua);
   let kq = null;
   try { kq = await apDung(context); } catch (e) { ghi('Áp dụng bản mới lỗi: ' + (e && e.stack || e)); }
   chayTienIch(context, TIEN_ICH.filter((p) => p.sauApDung), boQua);
+  chayLaiCauNoiCu().catch((e) => ghi('Chạy lại cầu nối lỗi: ' + e.message));
   try {
     const ban = context.extension ? context.extension.packageJSON.version : '';
     if (context.globalState.get('choBan') && soSanhBan(context.globalState.get('choBan'), ban) <= 0) await context.globalState.update('choBan', undefined);

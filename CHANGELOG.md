@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.2.1 (04/12/2026)
+- Mở VS Code là cầu nối Telegram tự chạy lại bản mới (không cần khởi động lại máy), và hết lỗi khi máy còn sót bản Smart VScode cũ.
+
 ## 9.2.0 (04/12/2026)
 - Gộp Auto Accept, quota, đồng bộ Telegram, Cập nhật khi mở vào 1 extension duy nhất, đổi tên thành Smart VScode by Quam
 
