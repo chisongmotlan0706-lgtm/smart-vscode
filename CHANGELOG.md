@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.2.0 (04/12/2026)
+- Gộp Auto Accept, quota, đồng bộ Telegram, Cập nhật khi mở vào 1 extension duy nhất, đổi tên thành Smart VScode by Quam
+
 ## 9.1.1 (04/12/2026)
 - Đổi mã extension để đăng được lên kho Extension của VS Code
 

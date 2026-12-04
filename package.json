@@ -1,11 +1,11 @@
 {
   "name": "smart-vscode-trungquam",
-  "displayName": "Smart VScode by TrungQuắm",
-  "description": "Bộ cài AI trọn gói cho Windows: Claude Code + Codex + Copilot full quyền, điều khiển AI qua Telegram 2 chiều, tự sao lưu dự án lên GitHub, tự cập nhật bản mới mỗi lần mở VS Code.",
-  "version": "9.1.1",
+  "displayName": "Smart VScode by Quam",
+  "description": "Bộ cài AI trọn gói cho Windows: Claude Code + Codex + Copilot full quyền, điều khiển AI qua Telegram 2 chiều, hiện quota Claude/Codex/Antigravity, tự Accept cho Antigravity, tự sao lưu dự án lên GitHub, tự cập nhật bản mới mỗi lần mở VS Code.",
+  "version": "9.2.0",
   "publisher": "trungquam",
   "author": {
-    "name": "TrungQuắm"
+    "name": "Quam"
   },
   "license": "SEE LICENSE IN LICENSE.txt",
   "icon": "icon.png",
@@ -22,10 +22,16 @@
     "url": "https://github.com/chisongmotlan0706-lgtm/smart-vscode/issues"
   },
   "keywords": [
+    "smart vscode",
+    "quam",
+    "trungquam",
     "claude",
     "codex",
     "telegram",
     "ai",
+    "quota",
+    "auto accept",
+    "antigravity",
     "tiếng việt",
     "vietnamese",
     "auto update",
@@ -47,6 +53,29 @@
   ],
   "main": "./extension.js",
   "contributes": {
+    "icons": {
+      "q4ai-claude": {
+        "description": "Logo Claude",
+        "default": {
+          "fontPath": "./tien_ich/icons/ai-icons.woff",
+          "fontCharacter": "\\E001"
+        }
+      },
+      "q4ai-codex": {
+        "description": "Logo Codex (OpenAI)",
+        "default": {
+          "fontPath": "./tien_ich/icons/ai-icons.woff",
+          "fontCharacter": "\\E002"
+        }
+      },
+      "q4ai-antigravity": {
+        "description": "Logo Google Antigravity",
+        "default": {
+          "fontPath": "./tien_ich/icons/ai-icons.woff",
+          "fontCharacter": "\\E003"
+        }
+      }
+    },
     "commands": [
       {
         "command": "smartVscode.menu",
@@ -83,6 +112,68 @@
       {
         "command": "smartVscode.nhatKy",
         "title": "Smart VScode: Xem nhật ký"
+      },
+      {
+        "command": "hienThiQuota.lamMoi",
+        "title": "Quota: Làm mới ngay"
+      },
+      {
+        "command": "hienThiQuota.dungReset",
+        "title": "Quota: Dùng lượt reset miễn phí"
+      },
+      {
+        "command": "dongBoTelegram.taiLai",
+        "title": "Telegram: Tải lại khung chat"
+      },
+      {
+        "command": "dongBoTelegram.moBang",
+        "title": "Telegram: Xem hội thoại đồng bộ"
+      },
+      {
+        "command": "dongBoTelegram.dongBoAI",
+        "title": "Telegram: Mở & đồng bộ khung chat AI vừa nhắn"
+      },
+      {
+        "command": "capNhatKhiMo.xemNhatKy",
+        "title": "Cập nhật khi mở: xem nhật ký"
+      }
+    ],
+    "configuration": [
+      {
+        "title": "Tự động Accept (Antigravity)",
+        "properties": {
+          "tuDongAccept.batTuDong": {
+            "type": "boolean",
+            "default": true,
+            "description": "Bật/tắt tự động Accept thay đổi của Gemini Antigravity"
+          }
+        }
+      },
+      {
+        "title": "Hiển thị quota",
+        "properties": {
+          "hienThiQuota.chuKyGiay": {
+            "type": "number",
+            "default": 300,
+            "minimum": 60,
+            "description": "Bao nhiêu giây hỏi quota một lần (tối thiểu 60). Mở nhiều cửa sổ vẫn chỉ 1 cửa sổ đi hỏi, các cửa sổ khác dùng chung kết quả."
+          },
+          "hienThiQuota.hienClaude": {
+            "type": "boolean",
+            "default": true,
+            "description": "Hiện quota Claude trên thanh trạng thái."
+          },
+          "hienThiQuota.hienCodex": {
+            "type": "boolean",
+            "default": true,
+            "description": "Hiện quota Codex trên thanh trạng thái."
+          },
+          "hienThiQuota.hienAntigravity": {
+            "type": "boolean",
+            "default": true,
+            "description": "Hiện quota Google Antigravity trên thanh trạng thái."
+          }
+        }
       }
     ]
   }

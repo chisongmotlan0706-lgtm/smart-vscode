@@ -1,4 +1,4 @@
-# Smart VScode by TrungQuắm
+# Smart VScode by Quam
 
 Bộ cài AI trọn gói cho **Windows**, nằm gọn trong 1 extension. Cài 1 lần, sau đó **tự cập nhật** mỗi lần mở VS Code.
 
@@ -10,7 +10,7 @@ Biến VS Code thành "văn phòng AI": Claude Code, Codex, Copilot chạy full 
 
 ## Bắt đầu trong 3 bước
 
-1. Cài extension **Smart VScode by TrungQuắm** (tìm "Smart VScode" trong kho Extension).
+1. Cài extension **Smart VScode by Quam** (tìm "Smart VScode" trong kho Extension).
 2. VS Code hiện thông báo *"máy này chưa cài bộ AI"* → bấm **Cài đặt**. Bộ cài tự cài Node.js, Git, Claude Code, Codex, gh và hỏi tên máy, bot Telegram (có nút **Lấy tự động** và **Gửi thử**).
 3. Bấm nút **✨ Smart** ở góc dưới bên trái → **Mở file API key**, dán key Gemini (lấy miễn phí ở aistudio.google.com/apikey) để nghe tin thoại trên Telegram.
 
@@ -34,6 +34,11 @@ Xong. Từ đây mọi bản mới tự về.
 - **context-mode** cho Claude: chạy lệnh, đọc file lớn trong "hộp riêng", tiết kiệm bộ nhớ hội thoại.
 - Dọn luật chung, kỹ năng, hook thừa (sao lưu zip trước khi dọn) để mọi phiên AI nhẹ và đúng luật dự án.
 - Chỉ giữ các extension AI cần thiết cho nhẹ máy. Extension không cập nhật giữa chừng (tránh AI đang làm bị treo).
+
+### 📊 Quota và tự Accept (gộp sẵn, không cần cài thêm extension nào)
+- Thanh trạng thái hiện quota 5 giờ / 7 ngày của **Claude**, **Codex**, **Antigravity** (logo từng AI), kèm lượt reset quota miễn phí và nút dùng ngay.
+- Tự bấm **Accept** các thay đổi file của Gemini trong Antigravity.
+- Extension cập nhật đúng lúc vừa mở VS Code, đang dùng thì không cập nhật giữa chừng.
 
 ### 📱 Telegram 2 chiều (mỗi máy 1 bot riêng)
 - Giao việc cho AI từ điện thoại: `/new` chọn AI và mô hình, `/ai` đổi mô hình giữa cuộc, `/tiep` nối tiếp cuộc cũ (kể cả cuộc đang mở trên VS Code).
@@ -62,6 +67,8 @@ Xong. Từ đây mọi bản mới tự về.
 | Khôi phục như trước khi cài | Trả cấu hình, luật, extension, chế độ ngủ về như cũ (không xoá phần mềm, không đụng dự án). |
 | Kiểm tra bản mới | Tải ngầm, lần mở VS Code sau mới dùng. |
 | Xem nhật ký | |
+
+Thêm trong Ctrl+Shift+P: **Quota: Làm mới ngay**, **Quota: Dùng lượt reset miễn phí**, **Telegram: Xem hội thoại đồng bộ**.
 
 Tất cả cũng có trong Ctrl+Shift+P, gõ **Smart VScode**.
 

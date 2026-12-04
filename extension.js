@@ -1,4 +1,7 @@
-// Smart VScode by TrungQuắm (Sếp chốt 04/12/2026): mang Bộ Cài AI trong extension + tự cập nhật.
+// Smart VScode by Quam (Sếp chốt 04/12/2026): mang Bộ Cài AI trong extension + tự cập nhật.
+//  - Gộp luôn 2 extension phụ cũ (Sếp chốt 04/12/2026: chỉ 1 extension duy nhất), mã nằm trong thư mục tien_ich/:
+//    Tự động Accept (Antigravity), Hiển thị quota Claude/Codex/Antigravity, Đồng bộ Telegram, Cập nhật khi mở (chỉ VS Code).
+//    Máy còn extension phụ cũ thì gỡ đi; lần mở đó phần trùng chưa chạy (tránh trùng lệnh), lần mở sau chạy đủ.
 //  - Gói sẵn bộ cài (thư mục kit/, đã xoá sạch key). Mỗi máy: bản mới -> chép bộ cài ra %LOCALAPPDATA%\BoCaiAI\bo_cai
 //    (KHÔNG BAO GIỜ đè file API KEY của máy), chép phần chạy ngầm (cầu nối Telegram, hook...), vá cấu hình, ghi phien_ban.json.
 //    Cầu nối Telegram thấy file mới thì tự chạy lại lúc rảnh và báo 1 dòng "đã lên bản ...".
@@ -168,6 +171,8 @@ async function apDung(ctx) {
       const fKeyMoi = path.join(D.BO_CAI, TEN_KEY);
       const so = saoThuMuc(kitGoi, D.BO_CAI, (rel) => rel === TEN_KEY);
       ghi('Đã chép bộ cài ra ' + D.BO_CAI + ' (' + so + ' file mới/đổi).');
+      // 2 file .vsix extension phụ của bản cũ: đã gộp vào Smart VScode, bỏ đi
+      for (const f of ['auto-accept-hien-thi-quota-4ai.vsix', 'cap-nhat-khi-mo.vsix']) { try { fs.unlinkSync(path.join(D.BO_CAI, 'he_thong', f)); } catch (e) { /* không có */ } }
       if (!fs.existsSync(fKeyMoi)) {
         // File key của máy: lấy từ thư mục bộ cài đang dùng, không có thì từ bản cầu nối đang dùng, cuối cùng là mẫu trống
         const nguonKey = [cu && path.join(cu, TEN_KEY), path.join(D.RIENG, 'api_key.txt')].find((f) => f && coKey(f)) || path.join(kitGoi, TEN_KEY);
@@ -182,7 +187,6 @@ async function apDung(ctx) {
       kitDung = D.BO_CAI;
     }
     if (daCai && kitDung) await capNhatMay(kitDung);
-    if (daCai) await tienIchPhu(kitGoi, thongTin);
     ghiNguyenTu(D.F_PB, JSON.stringify({ ban, ghi_chu: thongTin.ghi_chu || '', luc: new Date().toISOString() }, null, 2));
     ghi('Xong bản ' + ban + '.');
     return { doi: true, daCai, banCu: pb.ban };
@@ -211,26 +215,6 @@ async function capNhatMay(kit) {
   for (const f of ['sua_loi_codex.js', 'sua_cau_hinh.js']) if (fs.existsSync(path.join(he, f))) await chayNode(path.join(he, f));
 }
 
-// 2 tiện ích phụ của Sếp (tự bấm Accept + quota, Cập nhật khi mở): cài từ .vsix trong bộ cài nếu máy đang có bản khác
-async function tienIchPhu(kit, thongTin) {
-  const laVSCode = /visual studio code/i.test(vscode.env.appName || '');
-  for (const t of (thongTin.tien_ich || [])) {
-    if (t.chi_vscode && !laVSCode) continue;
-    const f = [path.join(kit, 'he_thong', t.file), path.join(kit, 'he_thong', t.file + '.goi')].find((x) => fs.existsSync(x));
-    const co = vscode.extensions.getExtension(t.id);
-    if (!f || (co && co.packageJSON.version === t.ban)) continue;
-    try { await caiVsix(f.endsWith('.goi') ? chepTam(f) : f); ghi('Đã cài ' + t.id + ' ' + t.ban + ' (dùng từ lần mở VS Code sau).'); }
-    catch (e) { ghi('Chưa cài được ' + t.id + ': ' + e.message); }
-  }
-}
-
-// VS Code chỉ nhận file đuôi .vsix: chép ra thư mục tạm với đúng đuôi
-function chepTam(f) {
-  const d = path.join(os.tmpdir(), 'smart-vscode-' + path.basename(f).replace(/\.goi$/i, ''));
-  fs.copyFileSync(f, d);
-  return d;
-}
-
 function timLenhCode() {
   let d = vscode.env.appRoot;
   for (let i = 0; i < 5; i++) {
@@ -251,6 +235,49 @@ async function caiVsix(f) {
   for (const k of Object.keys(process.env)) if (!/^(VSCODE_|ELECTRON_)/i.test(k)) env[k] = process.env[k];
   await new Promise((xong, hong) => cp.exec('"' + lenh + '" --install-extension "' + f + '" --force', { env, windowsHide: true, timeout: 5 * PHUT },
     (loi, ra, raLoi) => (loi ? hong(new Error(String(raLoi || loi.message).trim())) : xong())));
+}
+
+// ---------- Các tiện ích gộp vào (trước là 2 extension riêng của Sếp, gộp 04/12/2026) ----------
+// Mỗi phần chạy riêng: phần này lỗi không kéo phần kia chết theo.
+const TIEN_ICH = [
+  { ten: 'Tự động Accept', modul: './tien_ich/tu-dong-accept' },
+  { ten: 'Hiển thị quota', modul: './tien_ich/hien-thi-quota' },
+  { ten: 'Đồng bộ Telegram', modul: './tien_ich/dong-bo-telegram' },
+  // Chỉ VS Code (chỉ VS Code tắt tự cập nhật extension). Có thể nạp lại phần tiện ích nên chạy sau khi chép bộ cài xong.
+  { ten: 'Cập nhật khi mở', modul: './tien_ich/cap-nhat-khi-mo', chiVSCode: true, sauApDung: true },
+];
+// Extension riêng cũ -> các phần trùng tên lệnh với nó (2 bên cùng chạy thì VS Code báo lỗi trùng lệnh)
+const BAN_LE_CU = {
+  'trung.auto-accept-hien-thi-quota-4ai': ['Tự động Accept', 'Hiển thị quota', 'Đồng bộ Telegram'],
+  'trung.tu-dong-accept-antigravity': ['Tự động Accept'],
+  'trung.hien-thi-quota': ['Hiển thị quota'],
+  'trung.cap-nhat-khi-mo': ['Cập nhật khi mở'],
+};
+const dangChay = [];
+
+// Gỡ extension riêng cũ còn trên máy. Trả về các phần phải chờ lần mở VS Code sau (bản cũ vẫn đang chạy tới lúc đó).
+function goBanLeCu() {
+  const bo = new Set();
+  for (const id of Object.keys(BAN_LE_CU)) {
+    if (!vscode.extensions.getExtension(id)) continue;
+    BAN_LE_CU[id].forEach((t) => bo.add(t));
+    vscode.commands.executeCommand('workbench.extensions.uninstallExtension', id).then(
+      () => ghi('Đã gỡ extension phụ cũ ' + id + ' (đã gộp vào Smart VScode, lần mở VS Code sau chạy đủ).'),
+      (e) => ghi('Chưa gỡ được extension phụ cũ ' + id + ': ' + e.message));
+  }
+  return bo;
+}
+
+function chayTienIch(context, ds, boQua) {
+  const laVSCode = /visual studio code/i.test(vscode.env.appName || '');
+  (async () => {
+    for (const p of ds) {
+      if (p.chiVSCode && !laVSCode) continue;
+      if (boQua.has(p.ten)) { ghi('Phần "' + p.ten + '": chờ lần mở VS Code sau (extension phụ cũ còn đang chạy).'); continue; }
+      try { const m = require(p.modul); dangChay.push(m); await m.activate(context); }
+      catch (e) { ghi('Phần "' + p.ten + '" không khởi động được: ' + ((e && e.stack) || e)); }
+    }
+  })().catch((e) => ghi('Lỗi tiện ích: ' + e.message));
 }
 
 // ---------- Tự nhận bản mới (chỉ lúc vừa mở VS Code) ----------
@@ -327,7 +354,7 @@ function hienThanh(trangThai, banCho) {
   if (!thanh) return;
   const ban = ctxG.extension ? ctxG.extension.packageJSON.version : '';
   thanh.text = trangThai === 'cho' ? '$(sparkle) Smart ↑' : '$(sparkle) Smart';
-  thanh.tooltip = 'Smart VScode by TrungQuắm ' + ban + (trangThai === 'cho' ? '\nĐã tải bản ' + banCho + ', lần mở VS Code sau sẽ dùng.' : '') + '\nBấm để mở menu';
+  thanh.tooltip = 'Smart VScode by Quam ' + ban + (trangThai === 'cho' ? '\nĐã tải bản ' + banCho + ', lần mở VS Code sau sẽ dùng.' : '') + '\nBấm để mở menu';
   thanh.show();
 }
 
@@ -376,7 +403,7 @@ const LENH = {
       ['$(sync) Kiểm tra bản mới', 'Tải ngầm, lần mở VS Code sau mới dùng', 'kiemTra'],
       ['$(output) Xem nhật ký', '', 'nhatKy'],
     ];
-    const c = await vscode.window.showQuickPick(ds.map(([label, detail, id]) => ({ label, detail, id })), { title: 'Smart VScode by TrungQuắm' });
+    const c = await vscode.window.showQuickPick(ds.map(([label, detail, id]) => ({ label, detail, id })), { title: 'Smart VScode by Quam' });
     if (c) LENH[c.id]();
   },
 };
@@ -398,8 +425,11 @@ async function activate(context) {
   if (toi && toi !== CU && vscode.extensions.getExtension(CU)) {
     vscode.commands.executeCommand('workbench.extensions.uninstallExtension', CU).then(() => ghi('Đã gỡ bản cũ ' + CU + '.'), (e) => ghi('Chưa gỡ được bản cũ: ' + e.message));
   }
+  const boQua = goBanLeCu();
+  chayTienIch(context, TIEN_ICH.filter((p) => !p.sauApDung), boQua);
   let kq = null;
   try { kq = await apDung(context); } catch (e) { ghi('Áp dụng bản mới lỗi: ' + (e && e.stack || e)); }
+  chayTienIch(context, TIEN_ICH.filter((p) => p.sauApDung), boQua);
   try {
     const ban = context.extension ? context.extension.packageJSON.version : '';
     if (context.globalState.get('choBan') && soSanhBan(context.globalState.get('choBan'), ban) <= 0) await context.globalState.update('choBan', undefined);
@@ -418,5 +448,7 @@ async function activate(context) {
   } else ghi('Cửa sổ mở thêm / tải lại: không xem bản mới (chỉ xem lúc vừa mở VS Code).');
 }
 
-function deactivate() {}
+function deactivate() {
+  for (const m of dangChay) { try { if (m.deactivate) m.deactivate(); } catch (e) { /* bỏ qua */ } }
+}
 module.exports = { activate, deactivate, _thu: { soSanhBan, coKey, duongDan } };

@@ -1,6 +1,6 @@
-Copyright (c) 2026 TrungQuắm. All rights reserved.
+Copyright (c) 2026 Quam. All rights reserved.
 
-Smart VScode by TrungQuắm is free to install and use.
+Smart VScode by Quam is free to install and use.
 You may not resell, repackage or redistribute it under another name.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
