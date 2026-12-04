@@ -392,6 +392,12 @@ async function activate(context) {
   thanh.command = 'smartVscode.menu';
   context.subscriptions.push(thanh);
   hienThanh();
+  // Bản 9.1.0 mang mã cũ trungquam.smart-vscode (tên này trên Marketplace đã có người dùng): gỡ đi, chỉ giữ bản này.
+  const CU = 'trungquam.smart-vscode';
+  const toi = String((context.extension && context.extension.id) || '').toLowerCase();
+  if (toi && toi !== CU && vscode.extensions.getExtension(CU)) {
+    vscode.commands.executeCommand('workbench.extensions.uninstallExtension', CU).then(() => ghi('Đã gỡ bản cũ ' + CU + '.'), (e) => ghi('Chưa gỡ được bản cũ: ' + e.message));
+  }
   let kq = null;
   try { kq = await apDung(context); } catch (e) { ghi('Áp dụng bản mới lỗi: ' + (e && e.stack || e)); }
   try {

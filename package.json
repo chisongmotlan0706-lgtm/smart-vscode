@@ -1,8 +1,8 @@
 {
-  "name": "smart-vscode",
+  "name": "smart-vscode-trungquam",
   "displayName": "Smart VScode by TrungQuắm",
   "description": "Bộ cài AI trọn gói cho Windows: Claude Code + Codex + Copilot full quyền, điều khiển AI qua Telegram 2 chiều, tự sao lưu dự án lên GitHub, tự cập nhật bản mới mỗi lần mở VS Code.",
-  "version": "9.1.0",
+  "version": "9.1.1",
   "publisher": "trungquam",
   "author": {
     "name": "TrungQuắm"

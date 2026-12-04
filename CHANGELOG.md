@@ -1,4 +1,7 @@
 # Lịch sử các bản
 
+## 9.1.1 (04/12/2026)
+- Đổi mã extension để đăng được lên kho Extension của VS Code
+
 ## 9.1.0 (04/12/2026)
 - Bản đầu: bộ cài tự cập nhật qua extension Smart VScode
