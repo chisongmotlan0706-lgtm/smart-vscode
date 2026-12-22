@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.2.2 (22/12/2026)
+- Claude mặc định chuyển sang Opus 5.6 (mức high), nút chọn trên Telegram cũng đổi theo.
+
 ## 9.2.1 (04/12/2026)
 - Mở VS Code là cầu nối Telegram tự chạy lại bản mới (không cần khởi động lại máy), và hết lỗi khi máy còn sót bản Smart VScode cũ.
 
