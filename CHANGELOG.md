@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.2.4 (23/12/2026)
+- Đổi nút Gemini 4 Hydrogen trên cầu nối Telegram sang Gemini 4 Neon Extra high.
+
 ## 9.2.3 (23/12/2026)
 - Dùng được bot trong nhóm Telegram do mình làm chủ, và có thêm giọng đọc dự phòng Google Cloud khi Gemini hết lượt (cần dán thêm key).
 
