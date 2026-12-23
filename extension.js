@@ -19,7 +19,7 @@ const path = require('path');
 const KHO_GITHUB = 'chisongmotlan0706-lgtm/smart-vscode';
 const KHOA_CONG_KHAI = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAg7D6rBWoj+yQvKs5Hsl5ZMsV/2fVAlTsPV5T2eEQLug=\n-----END PUBLIC KEY-----\n';
 const TEN_KEY = '03. API KEY (Sep sua o day).txt';
-const MUC_KEY = ['GEMINI', 'OPENROUTER'];
+const MUC_KEY = ['GEMINI', 'GOOGLE CLOUD', 'OPENROUTER'];
 const PHUT = 60 * 1000;
 const CHO_KIEM_TRA = 20 * 1000; // vừa mở VS Code 20 giây mới xem bản mới (không làm chậm lúc mở)
 

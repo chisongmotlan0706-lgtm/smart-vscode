@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.2.3 (23/12/2026)
+- Dùng được bot trong nhóm Telegram do mình làm chủ, và có thêm giọng đọc dự phòng Google Cloud khi Gemini hết lượt (cần dán thêm key).
+
 ## 9.2.2 (22/12/2026)
 - Claude mặc định chuyển sang Opus 5.6 (mức high), nút chọn trên Telegram cũng đổi theo.
 
