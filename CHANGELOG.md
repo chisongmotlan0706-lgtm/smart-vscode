@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.4.0 (30/12/2026)
+- Từ bản này muốn dùng Smart VScode phải có mật khẩu của Quam, mỗi máy chỉ nhập 1 lần. Máy đang dùng có 7 ngày để nhập: mở VS Code, bấm nút Smart ở góc dưới. Chưa có mật khẩu thì nhắn Quam.
+
 ## 9.3.1 (30/12/2026)
 - Trước khi làm phần mềm, AI gợi ý và hỏi Sếp chọn 1 trong 3 mức bảo mật (Nhẹ, Vừa, Cao), chỉ kiểm định đúng phần mức đó cần, đỡ tốn thời gian và token
 

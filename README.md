@@ -1,18 +1,21 @@
 # Smart VScode by Quam
 
-Bộ cài AI trọn gói cho **Windows**, nằm gọn trong 1 extension. Cài 1 lần, sau đó **tự cập nhật** mỗi lần mở VS Code.
+Bộ cài AI trọn gói cho **Windows**. Cài 1 lần, sau đó **tự cập nhật** mỗi lần mở VS Code.
 
 Biến VS Code thành "văn phòng AI": Claude Code, Codex, Copilot chạy full quyền, Sếp giao việc và trả lời AI ngay trên **Telegram** khi không ngồi máy, mọi dự án tự sao lưu lên GitHub mỗi đêm.
 
+> **Cần có mật khẩu của Quam mới dùng được.** Chưa có thì nhắn Quam trước khi cài.
+>
 > Chỉ dùng cho Windows 10/11. Giao diện và tin nhắn bằng tiếng Việt.
 
 ---
 
-## Bắt đầu trong 3 bước
+## Bắt đầu trong 4 bước
 
 1. Cài extension **Smart VScode by Quam** (tìm "Smart VScode" trong kho Extension).
-2. VS Code hiện thông báo *"máy này chưa cài bộ AI"* → bấm **Cài đặt**. Bộ cài tự cài Node.js, Git, Claude Code, Codex, gh và hỏi tên máy, bot Telegram (có nút **Lấy tự động** và **Gửi thử**).
-3. Bấm nút **✨ Smart** ở góc dưới bên trái → **Mở file API key**, dán key Gemini (lấy miễn phí ở aistudio.google.com/apikey) để nghe tin thoại trên Telegram.
+2. Ở trang **Mở khoá Smart VScode**, nhập mật khẩu Quam đưa rồi bấm **Mở khoá**. Mỗi máy chỉ nhập 1 lần.
+3. VS Code hiện thông báo *"máy này chưa cài bộ AI"* → bấm **Cài đặt**. Bộ cài tự cài Node.js, Git, Claude Code, Codex, gh và hỏi tên máy, bot Telegram (có nút **Lấy tự động** và **Gửi thử**).
+4. Bấm nút **✨ Smart** ở góc dưới bên trái → **Mở file API key**, dán key Gemini (lấy miễn phí ở aistudio.google.com/apikey) để nghe tin thoại trên Telegram.
 
 Xong. Từ đây mọi bản mới tự về.
 
@@ -63,7 +66,6 @@ Xong. Từ đây mọi bản mới tự về.
 | Vào dự án | Tạo mới, chuyển cũ, cập nhật dự án. |
 | Mở file API key | Dán key Gemini, lưu file là máy tự nhận trong 1 phút. |
 | Mở thư mục bộ cài | |
-| Đóng gói gửi người khác | Ra 1 file zip đã xoá sạch key. |
 | Khôi phục như trước khi cài | Trả cấu hình, luật, extension, chế độ ngủ về như cũ (không xoá phần mềm, không đụng dự án). |
 | Kiểm tra bản mới | Tải ngầm, lần mở VS Code sau mới dùng. |
 | Xem nhật ký | |
@@ -76,7 +78,8 @@ Tất cả cũng có trong Ctrl+Shift+P, gõ **Smart VScode**.
 
 ## Lưu ý
 - **Cài máy** sẽ gỡ các extension VS Code không có trong danh sách của bộ cài (cho nhẹ máy). Danh sách extension trước khi cài được ghi lại, **Khôi phục như trước khi cài** trả lại đúng như cũ.
-- Token Telegram, Chat ID, API key nằm trong máy (`%LOCALAPPDATA%\BoCaiAI`), không bao giờ gửi đi đâu và không nằm trong extension.
+- **Mật khẩu**: kiểm tra ngay trên máy, không cần mạng, không gửi đi đâu. Khi Quam đổi mật khẩu, máy lên bản mới sẽ hỏi lại mật khẩu mới.
+- Token Telegram, Chat ID, API key, file và dự án nằm trong máy của bạn (`%LOCALAPPDATA%\BoCaiAI`), không gửi về cho Quam và không nằm trong extension.
 - Lượt gọi AI tính vào tài khoản Claude, Codex, Gemini của chính bạn.
 
 ## Bản mới

@@ -2,11 +2,13 @@
 //  - Gộp luôn 2 extension phụ cũ (Sếp chốt 04/12/2026: chỉ 1 extension duy nhất), mã nằm trong thư mục tien_ich/:
 //    Tự động Accept (Antigravity), Hiển thị quota Claude/Codex/Antigravity, Đồng bộ Telegram, Cập nhật khi mở (chỉ VS Code).
 //    Máy còn extension phụ cũ thì gỡ đi; lần mở đó phần trùng chưa chạy (tránh trùng lệnh), lần mở sau chạy đủ.
-//  - Gói sẵn bộ cài (thư mục kit/, đã xoá sạch key). Mỗi máy: bản mới -> chép bộ cài ra %LOCALAPPDATA%\BoCaiAI\bo_cai
+//  - Bộ cài (đã xoá sạch key). Mỗi máy: bản mới -> chép bộ cài ra %LOCALAPPDATA%\BoCaiAI\bo_cai
 //    (KHÔNG BAO GIỜ đè file API KEY của máy), chép phần chạy ngầm (cầu nối Telegram, hook...), vá cấu hình, ghi phien_ban.json.
 //    Cầu nối Telegram thấy file mới thì tự chạy lại lúc rảnh và báo 1 dòng "đã lên bản ...".
 //  - Tự nhận bản mới: CHỈ lúc vừa mở VS Code (1 lần mỗi lần mở), tải ngầm từ kho GitHub công khai, kiểm chữ ký Ed25519 + sha256,
 //    cài vào VS Code nhưng TUYỆT ĐỐI KHÔNG tự khởi động lại VS Code: lần mở VS Code sau mới dùng bản mới.
+//  - Khoá bằng mật khẩu (Sếp chốt 30/12/2026): phải nhập mật khẩu của Sếp mới dùng được (kich_hoat.js, man_hinh_khoa.js).
+//    Bộ cài trong extension (bo_cai.bin) đã mã hoá, nhập đúng mật khẩu mới mở ra được.
 //  - Máy phát hành (Case 09, có khoá ký trong %LOCALAPPDATA%\BoCaiAI\khoa_phat_hanh) giữ thư mục bộ cài gốc, không chép đè.
 const vscode = require('vscode');
 const cp = require('child_process');
@@ -15,6 +17,8 @@ const fs = require('fs');
 const https = require('https');
 const os = require('os');
 const path = require('path');
+const { taoKichHoat } = require('./kich_hoat');
+const manHinh = require('./man_hinh_khoa');
 
 const KHO_GITHUB = 'chisongmotlan0706-lgtm/smart-vscode';
 const KHOA_CONG_KHAI = '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAg7D6rBWoj+yQvKs5Hsl5ZMsV/2fVAlTsPV5T2eEQLug=\n-----END PUBLIC KEY-----\n';
@@ -23,7 +27,7 @@ const MUC_KEY = ['GEMINI', 'GOOGLE CLOUD', 'OPENROUTER'];
 const PHUT = 60 * 1000;
 const CHO_KIEM_TRA = 20 * 1000; // vừa mở VS Code 20 giây mới xem bản mới (không làm chậm lúc mở)
 
-let kenh, D, thanh, ctxG;
+let kenh, D, thanh, ctxG, KH;
 
 function duongDan() {
   const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
@@ -150,10 +154,8 @@ function khoaFile(f, hetHan) {
 async function apDung(ctx) {
   const pkg = ctx.extension ? ctx.extension.packageJSON : require(path.join(ctx.extensionPath, 'package.json'));
   const ban = pkg.version;
-  const kitGoi = path.join(ctx.extensionPath, 'kit');
   const thongTin = docJson(path.join(ctx.extensionPath, 'ban.json'), {});
-  if (!laThuMuc(kitGoi)) { ghi('Extension không có bộ cài kèm theo, bỏ qua.'); return null; }
-  const laPH = fs.existsSync(D.KHOA_PH);
+  const laPH = KH.laMayPhatHanh();
   hopKeyCu();
   const pb = docJson(D.F_PB, {});
   // Máy đã chạy bộ cài thì có thu_muc_bo_cai.txt. Thư mục trong đó có thể đang không vào được (vd ổ G: Google Drive chưa bật kịp)
@@ -161,18 +163,23 @@ async function apDung(ctx) {
   const daCai = !!cuGhi;
   const cu = cuGhi && laThuMuc(cuGhi) ? cuGhi : null;
   if (pb.ban === ban && (laPH || laThuMuc(path.join(D.BO_CAI, 'he_thong')))) return { doi: false, daCai };
+  if (!laPH && KH.tinhTrang().vi !== 'mat_khau') return { doi: false, daCai }; // đang trong 7 ngày gia hạn: dùng bộ cài đang có, nhập mật khẩu mới mở được bản mới
+  const kitGoi = path.join(D.RIENG, 'bo_cai_dang_mo');
   const fKhoa = path.join(D.RIENG, 'smart_vscode_dang_ap_dung.lock');
   if (!khoaFile(fKhoa, 10 * PHUT)) { ghi('Cửa sổ VS Code khác đang áp dụng bản mới.'); return null; }
   try {
     ghi('Áp dụng bản ' + ban + ' (máy đang dùng: ' + (pb.ban || 'chưa có') + ')' + (laPH ? ' [máy phát hành]' : ''));
     let kitDung = cu;
     if (!laPH) {
+      ghi('Đã mở bộ cài ' + ban + ' (' + KH.moKit(path.join(ctx.extensionPath, 'bo_cai.bin'), thongTin.kit_sha256, kitGoi) + ' file).');
       fs.mkdirSync(D.BO_CAI, { recursive: true });
       const fKeyMoi = path.join(D.BO_CAI, TEN_KEY);
       const so = saoThuMuc(kitGoi, D.BO_CAI, (rel) => rel === TEN_KEY);
       ghi('Đã chép bộ cài ra ' + D.BO_CAI + ' (' + so + ' file mới/đổi).');
       // 2 file .vsix extension phụ của bản cũ: đã gộp vào Smart VScode, bỏ đi
-      for (const f of ['auto-accept-hien-thi-quota-4ai.vsix', 'cap-nhat-khi-mo.vsix']) { try { fs.unlinkSync(path.join(D.BO_CAI, 'he_thong', f)); } catch (e) { /* không có */ } }
+      for (const f of ['auto-accept-hien-thi-quota-4ai.vsix', 'cap-nhat-khi-mo.vsix', 'dong_goi.ps1']) { try { fs.unlinkSync(path.join(D.BO_CAI, 'he_thong', f)); } catch (e) { /* không có */ } }
+      // Đóng gói gửi người khác: chỉ còn trên máy của Sếp
+      try { fs.unlinkSync(path.join(D.BO_CAI, '05. DONG GOI GUI NGUOI KHAC.bat')); } catch (e) { /* không có */ }
       if (!fs.existsSync(fKeyMoi)) {
         // File key của máy: lấy từ thư mục bộ cài đang dùng, không có thì từ bản cầu nối đang dùng, cuối cùng là mẫu trống
         const nguonKey = [cu && path.join(cu, TEN_KEY), path.join(D.RIENG, 'api_key.txt')].find((f) => f && coKey(f)) || path.join(kitGoi, TEN_KEY);
@@ -190,7 +197,10 @@ async function apDung(ctx) {
     ghiNguyenTu(D.F_PB, JSON.stringify({ ban, ghi_chu: thongTin.ghi_chu || '', luc: new Date().toISOString() }, null, 2));
     ghi('Xong bản ' + ban + '.');
     return { doi: true, daCai, banCu: pb.ban };
-  } finally { try { fs.unlinkSync(fKhoa); } catch (e) { /* bỏ qua */ } }
+  } finally {
+    try { fs.rmSync(kitGoi, { recursive: true, force: true }); } catch (e) { /* lần sau */ }
+    try { fs.unlinkSync(fKhoa); } catch (e) { /* bỏ qua */ }
+  }
 }
 
 // Cầu nối Telegram chạy ngầm ngoài VS Code (node.exe, bật cùng Windows). Extension chỉ chép file mới vào máy; bản cầu nối
@@ -202,10 +212,12 @@ function chayPS(lenh) {
   return new Promise((xong) => cp.execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', lenh],
     { windowsHide: true, timeout: 60000 }, (loi, ra) => xong(loi ? '' : String(ra || ''))));
 }
-const PS_CAU = "@(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" -ErrorAction SilentlyContinue | Where-Object { " +
-  "$_.CommandLine -match 'BoCaiAI[\\\\/]telegram_2_chieu\\.js\"?\\s*$' })";
+// So cả đường dẫn đầy đủ: máy có nhiều cầu nối (thư mục khác) thì chỉ đụng tới đúng cái của mình
+const mauDuong = (f) => "'" + f.split(/[\\/]/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\\\/]').replace(/'/g, "''") + '"?\\s*$\'';
+const psCau = () => "@(Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" -ErrorAction SilentlyContinue | Where-Object { " +
+  '$_.CommandLine -match ' + mauDuong(path.join(D.RIENG, 'telegram_2_chieu.js')) + ' })';
 async function cauNoiDangChay() {
-  const ra = await chayPS(PS_CAU + " | ForEach-Object { $p = $_; $con = @(Get-CimInstance Win32_Process -Filter ('ParentProcessId=' + $p.ProcessId) " +
+  const ra = await chayPS(psCau() + " | ForEach-Object { $p = $_; $con = @(Get-CimInstance Win32_Process -Filter ('ParentProcessId=' + $p.ProcessId) " +
     "-ErrorAction SilentlyContinue | Where-Object { $_.Name -notin @('powershell.exe','conhost.exe') }).Count; " +
     "'' + $p.ProcessId + '|' + ([DateTimeOffset]$p.CreationDate).ToUnixTimeMilliseconds() + '|' + $con }");
   return ra.split(/\r?\n/).map((d) => /^(\d+)\|(\d+)\|(\d+)/.exec(d.trim())).filter(Boolean)
@@ -391,17 +403,28 @@ function vuaMoVSCode(ctx) {
 }
 
 // ---------- Nút trên thanh trạng thái + menu ----------
+let thanhTT, thanhBan;
 function hienThanh(trangThai, banCho) {
   if (!thanh) return;
   const ban = ctxG.extension ? ctxG.extension.packageJSON.version : '';
+  if (trangThai) { thanhTT = trangThai; thanhBan = banCho; }
+  trangThai = thanhTT; banCho = thanhBan;
+  if (!dangMo) { thanh.text = '$(lock) Smart'; thanh.tooltip = 'Smart VScode by Quam: đang khoá.\nBấm để nhập mật khẩu'; thanh.show(); return; }
   thanh.text = trangThai === 'cho' ? '$(sparkle) Smart ↑' : '$(sparkle) Smart';
   thanh.tooltip = 'Smart VScode by Quam ' + ban + (trangThai === 'cho' ? '\nĐã tải bản ' + banCho + ', lần mở VS Code sau sẽ dùng.' : '') + '\nBấm để mở menu';
   thanh.show();
 }
 
-function chayScript(ten, script, thamSo) {
-  const kit = kitHienTai();
-  if (!kit) { vscode.window.showWarningMessage('Smart VScode: chưa có bộ cài trên máy. Mở lại VS Code để em chép bộ cài ra.'); return; }
+async function chayScript(ten, script, thamSo) {
+  let kit = kitHienTai();
+  if (!kit) { // vừa mở khoá mà bộ cài chưa bung xong: bung ngay
+    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Smart VScode: đang mở bộ cài...' }, () => apDung(ctxG)).then(null, (e) => ghi('Mở bộ cài lỗi: ' + e.message));
+    kit = kitHienTai();
+  }
+  if (!kit) {
+    if (KH.tinhTrang().vi === 'gia_han') return moKichHoat(); // máy cũ mất thư mục bộ cài: phải có mật khẩu mới mở được bộ cài trong extension
+    vscode.window.showWarningMessage('Smart VScode: chưa mở được bộ cài. Bấm lại sau 1 phút, vẫn lỗi thì xem mục Xem nhật ký.'); return;
+  }
   const f = path.join(kit, 'he_thong', script);
   if (!fs.existsSync(f)) { vscode.window.showWarningMessage('Smart VScode: thiếu file ' + f); return; }
   const t = vscode.window.createTerminal({ name: 'Smart VScode: ' + ten, shellPath: 'powershell.exe',
@@ -426,24 +449,28 @@ const LENH = {
     if (!kit) return vscode.window.showWarningMessage('Smart VScode: chưa có bộ cài trên máy.');
     vscode.env.openExternal(vscode.Uri.file(kit));
   },
-  dongGoi: () => chayScript('Đóng gói', 'dong_goi.ps1'),
+  dongGoi: () => (KH.laMayPhatHanh() ? chayScript('Đóng gói', 'dong_goi.ps1') : undefined),
   khoiPhuc: () => chayScript('Khôi phục', 'khoi_phuc.ps1'),
   kiemTra: async () => {
     try { await kiemTraBanMoi(ctxG, true); }
     catch (e) { ghi('Kiểm tra bản mới lỗi: ' + e.message); vscode.window.showWarningMessage('Smart VScode: chưa kiểm tra được bản mới (' + e.message + ').'); }
   },
   nhatKy: () => kenh.show(),
+  kichHoat: () => moKichHoat(),
   menu: async () => {
+    if (!dangMo) return moKichHoat();
+    const tt = KH.tinhTrang();
     const ds = [
+      tt.vi === 'gia_han' && ['$(key) Nhập mật khẩu', 'Máy còn dùng được tới ' + new Date(tt.den).toLocaleDateString('vi-VN') + ', nhắn Quam để lấy mật khẩu', 'kichHoat'],
       ['$(tools) Cài máy / Cập nhật máy', 'Cài đủ AI, Telegram, sao lưu GitHub. Chạy lại bao nhiêu lần cũng được', 'caiMay'],
       ['$(folder-opened) Vào dự án', 'Tạo dự án mới, chuyển dự án cũ, cập nhật dự án', 'vaoDuAn'],
       ['$(key) Mở file API key', 'Dán key Gemini (đọc tin thoại Telegram). Lưu file là xong', 'moKey'],
       ['$(file-directory) Mở thư mục bộ cài', '', 'moThuMuc'],
-      ['$(package) Đóng gói gửi người khác', 'Ra 1 file zip đã xoá sạch key', 'dongGoi'],
+      KH.laMayPhatHanh() && ['$(package) Đóng gói gửi người khác', 'Ra 1 file zip đã xoá sạch key', 'dongGoi'],
       ['$(history) Khôi phục như trước khi cài', '', 'khoiPhuc'],
       ['$(sync) Kiểm tra bản mới', 'Tải ngầm, lần mở VS Code sau mới dùng', 'kiemTra'],
       ['$(output) Xem nhật ký', '', 'nhatKy'],
-    ];
+    ].filter(Boolean);
     const c = await vscode.window.showQuickPick(ds.map(([label, detail, id]) => ({ label, detail, id })), { title: 'Smart VScode by Quam' });
     if (c) LENH[c.id]();
   },
@@ -462,37 +489,147 @@ async function activate(context) {
   if (toi && toi !== CU && vscode.extensions.getExtension(CU)) {
     vscode.commands.executeCommand('workbench.extensions.uninstallExtension', CU).then(() => ghi('Đã gỡ bản cũ ' + CU + ' (lần mở VS Code sau chạy đủ).'), (e) => ghi('Chưa gỡ được bản cũ: ' + e.message));
   }
+  const CAN_MO = ['caiMay', 'vaoDuAn', 'moKey', 'moThuMuc', 'dongGoi', 'khoiPhuc']; // đang khoá thì các lệnh này mở màn hình nhập mật khẩu
   for (const id of Object.keys(LENH)) {
-    try { context.subscriptions.push(vscode.commands.registerCommand('smartVscode.' + id, LENH[id])); }
+    const lam = CAN_MO.includes(id) ? (...a) => (dangMo ? LENH[id](...a) : moKichHoat()) : LENH[id];
+    try { context.subscriptions.push(vscode.commands.registerCommand('smartVscode.' + id, lam)); }
     catch (e) { ghi('Lệnh smartVscode.' + id + ' đang do bản cũ giữ: ' + e.message); }
   }
   if (process.platform !== 'win32') { ghi('Smart VScode chỉ chạy trên Windows.'); return; }
+  const thongTin = docJson(path.join(context.extensionPath, 'ban.json'), {});
+  KH = taoKichHoat({ rieng: D.RIENG, muoi: thongTin.muoi, kiem: thongTin.kiem, khoa_phat_hanh: KHOA_CONG_KHAI });
+  vscode.commands.executeCommand('setContext', 'smartVscode.mayPhatHanh', KH.laMayPhatHanh());
   thanh = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
   thanh.command = 'smartVscode.menu';
   context.subscriptions.push(thanh);
-  hienThanh();
-  const boQua = goBanLeCu();
-  chayTienIch(context, TIEN_ICH.filter((p) => !p.sauApDung), boQua);
-  let kq = null;
-  try { kq = await apDung(context); } catch (e) { ghi('Áp dụng bản mới lỗi: ' + (e && e.stack || e)); }
-  chayTienIch(context, TIEN_ICH.filter((p) => p.sauApDung), boQua);
-  chayLaiCauNoiCu().catch((e) => ghi('Chạy lại cầu nối lỗi: ' + e.message));
+  boQuaCu = goBanLeCu();
   try {
-    const ban = context.extension ? context.extension.packageJSON.version : '';
-    if (context.globalState.get('choBan') && soSanhBan(context.globalState.get('choBan'), ban) <= 0) await context.globalState.update('choBan', undefined);
-    if (kq && !kq.daCai && context.globalState.get('daChao') !== ban) {
-      await context.globalState.update('daChao', ban);
-      const c = await vscode.window.showInformationMessage('Smart VScode: máy này chưa cài bộ AI (Claude, Codex, Telegram, sao lưu GitHub). Cài ngay? Mất khoảng 5–15 phút.', 'Cài đặt', 'Để sau');
-      if (c === 'Cài đặt') LENH.caiMay();
-    } else if (kq && kq.doi && kq.banCu && !fs.existsSync(path.join(D.RIENG, 'telegram.json'))) {
-      vscode.window.showInformationMessage('Smart VScode đã lên bản ' + ban + '.'); // máy không có Telegram: báo 1 dòng ngay trong VS Code
-    }
-  } catch (e) { ghi('Lỗi: ' + e.message); }
+    const daDung = fs.existsSync(D.F_PB) || fs.existsSync(D.F_THU_MUC);
+    const o = KH.laMayPhatHanh() ? {} : KH.batDau(daDung, context.globalState.get('giaHanDen'));
+    if (o.gia_han_den !== undefined && context.globalState.get('giaHanDen') === undefined) await context.globalState.update('giaHanDen', o.gia_han_den);
+  } catch (e) { ghi('Chưa đọc được trạng thái khoá: ' + e.message); }
+  // Lần đầu phải bung bộ cài: không bắt VS Code đợi (bấm nút Smart lúc đó vẫn mở được menu)
+  await Promise.race([nhip(), new Promise((r) => setTimeout(r, 3000))]);
+  context.subscriptions.push({ dispose: () => clearInterval(henNhip) });
+  henNhip = setInterval(nhip, 10000);
   if (vuaMoVSCode(context)) {
     setTimeout(() => {
       kiemTraBanMoi(context, false).catch((e) => ghi('Chưa xem được bản mới: ' + e.message));
     }, CHO_KIEM_TRA);
   } else ghi('Cửa sổ mở thêm / tải lại: không xem bản mới (chỉ xem lúc vừa mở VS Code).');
+}
+
+// ---------- Khoá bằng mật khẩu ----------
+let dangMo = null; // null: chưa biết, true: đang dùng được, false: đang khoá
+let henNhip, dangNhip = false, loiCuoi = '', boQuaCu = new Set(), nguCanh = null, kitXong = false, kitSau = 0, viCuoi = '';
+
+function moKichHoat() {
+  if (!KH) return; // không phải Windows
+  try {
+    const tt = KH.tinhTrang();
+    if (tt.vi === 'phat_hanh' || tt.vi === 'mat_khau') { vscode.window.showInformationMessage('Smart VScode: máy này đã mở khoá.'); return; }
+    manHinh.moManHinh(tt, async (mk) => { await KH.nhapMatKhau(mk); setTimeout(nhip, 0); });
+  } catch (e) { ghi('Không mở được màn hình nhập mật khẩu: ' + e.message); }
+}
+
+// Mỗi 10 giây xem trạng thái trên máy (không gọi mạng): cửa sổ khác vừa mở khoá, hoặc hết 7 ngày, thì mở/khoá theo.
+async function nhip() {
+  if (dangNhip) return;
+  dangNhip = true;
+  try {
+    const tt = KH.tinhTrang();
+    if (viCuoi && viCuoi !== 'mat_khau' && tt.vi === 'mat_khau') { manHinh.dong(); vscode.window.showInformationMessage('Smart VScode: đã mở khoá máy này.'); kitSau = 0; }
+    if (tt.mo && dangMo !== true) await moRa(tt);
+    else if (!tt.mo && dangMo !== false) await khoaLai(tt);
+    else if (tt.vi !== viCuoi) manHinh.capNhat(tt);
+    viCuoi = tt.vi;
+    if (tt.mo && !kitXong && Date.now() > kitSau) { kitSau = Date.now() + 5 * PHUT; await apDungVaChao(); }
+    loiCuoi = '';
+  } catch (e) { if (e.message !== loiCuoi) ghi('Khoá: ' + e.message); loiCuoi = e.message; }
+  finally { dangNhip = false; }
+}
+
+// Mở: chạy các phần của extension trong ngữ cảnh riêng, để lúc khoá lại thì dọn được sạch
+async function moRa(tt) {
+  dangMo = true;
+  ghi('Khoá: đang mở, ' + { phat_hanh: 'máy phát hành', mat_khau: 'đã nhập đúng mật khẩu', gia_han: 'máy đã dùng từ trước, còn dùng tới ' + new Date(tt.den || 0).toLocaleString('vi-VN') }[tt.vi]);
+  KH.datCo(false);
+  hienThanh();
+  nguCanh = Object.create(ctxG, { subscriptions: { value: [] } });
+  chayTienIch(nguCanh, TIEN_ICH.filter((p) => !p.sauApDung), boQuaCu);
+  kitSau = Date.now() + 5 * PHUT;
+  await apDungVaChao();
+  if (dangMo) chayTienIch(nguCanh, TIEN_ICH.filter((p) => p.sauApDung), boQuaCu);
+  await doiCauNoi(false).catch((e) => ghi('Bật lại cầu nối lỗi: ' + e.message));
+  chayLaiCauNoiCu().catch((e) => ghi('Chạy lại cầu nối lỗi: ' + e.message));
+  const hom = new Date().toDateString();
+  if (tt.vi === 'gia_han' && ctxG.globalState.get('nhacXin') !== hom) { // mỗi ngày nhắc 1 lần
+    await ctxG.globalState.update('nhacXin', hom);
+    vscode.window.showInformationMessage('Smart VScode: từ nay cần mật khẩu của Quam. Máy này vẫn dùng bình thường tới ' + new Date(tt.den).toLocaleDateString('vi-VN') + ', nhập mật khẩu trước ngày đó nhé.', 'Nhập mật khẩu')
+      .then((c) => { if (c) moKichHoat(); });
+  }
+}
+async function khoaLai(tt) {
+  const truoc = dangMo;
+  dangMo = false;
+  ghi('Khoá: ĐANG KHOÁ (' + { chua: 'chưa nhập mật khẩu', doi_mat_khau: 'Quam đã đổi mật khẩu' }[tt.vi] + ').');
+  KH.datCo(true);
+  hienThanh();
+  for (const m of dangChay.splice(0)) { try { if (m.deactivate) m.deactivate(); } catch (e) { ghi('Tắt tiện ích lỗi: ' + e.message); } }
+  if (nguCanh) { for (const s of nguCanh.subscriptions.splice(0).reverse()) { try { s.dispose(); } catch (e) { /* đã tắt */ } } nguCanh = null; }
+  for (const p of TIEN_ICH) { try { delete require.cache[require.resolve(p.modul)]; } catch (e) { /* chưa nạp */ } }
+  doiCauNoi(true).catch((e) => ghi('Tắt cầu nối lỗi: ' + e.message));
+  if (truoc || (vscode.window.state && vscode.window.state.focused)) moKichHoat();
+}
+
+// Bộ cài: chép bản mới vào máy, rồi chào / báo. kitXong = false thì 5 phút sau nhip() thử lại.
+async function apDungVaChao() {
+  let kq = null;
+  try { kq = await apDung(ctxG); kitXong = !!kq && KH.tinhTrang().vi !== 'gia_han'; }
+  catch (e) { ghi('Áp dụng bản mới lỗi: ' + ((e && e.stack) || e)); return; }
+  try {
+    const ban = ctxG.extension ? ctxG.extension.packageJSON.version : '';
+    if (ctxG.globalState.get('choBan') && soSanhBan(ctxG.globalState.get('choBan'), ban) <= 0) await ctxG.globalState.update('choBan', undefined);
+    if (kq && kitXong && !kq.daCai && ctxG.globalState.get('daChao') !== ban) {
+      await ctxG.globalState.update('daChao', ban);
+      vscode.window.showInformationMessage('Smart VScode: máy này chưa cài bộ AI (Claude, Codex, Telegram, sao lưu GitHub). Cài ngay? Mất khoảng 5–15 phút.', 'Cài đặt', 'Để sau')
+        .then((c) => { if (c === 'Cài đặt' && dangMo) LENH.caiMay(); });
+    } else if (kq && kq.doi && kq.banCu && !fs.existsSync(path.join(D.RIENG, 'telegram.json'))) {
+      vscode.window.showInformationMessage('Smart VScode đã lên bản ' + ban + '.'); // máy không có Telegram: báo 1 dòng ngay trong VS Code
+    }
+  } catch (e) { ghi('Lỗi: ' + e.message); }
+}
+
+// Khoá: cầu nối Telegram của máy này nghỉ (thay file .vbs bằng bản không làm gì, cất bản thật). Mở lại: trả file, bật lên.
+// AI đang làm việc dưới cầu nối thì đợi làm xong mới tắt.
+const DAU_VBS = "' BOCAIAI_DANG_KHOA";
+let henCauNoi;
+async function doiCauNoi(khoa) {
+  clearTimeout(henCauNoi);
+  if (KH.laMayPhatHanh()) return;
+  const f = path.join(D.RIENG, 'telegram_2_chieu.vbs');
+  const ds = [f, path.join(process.env.APPDATA || '', 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'BoCaiAI Telegram 2 chieu.vbs')]
+    .map((x, i) => [x, path.join(D.RIENG, 'cau_noi_dang_khoa_' + i + '.vbs.luu')]);
+  let doi = false;
+  for (const [that, luu] of ds) {
+    if (khoa) {
+      if (!fs.existsSync(that)) continue;
+      const goc = fs.readFileSync(that); // cất đúng phần vừa đọc (2 cửa sổ cùng khoá thì không cất nhầm bản rỗng)
+      if (goc.includes(Buffer.from(DAU_VBS, 'utf16le'))) continue;
+      fs.writeFileSync(luu, goc);
+      ghiNguyenTu(that, Buffer.from('\ufeffWScript.Quit\r\n' + DAU_VBS + '\r\n', 'utf16le')); doi = true;
+    } else if (fs.existsSync(luu)) {
+      let goc; try { goc = fs.readFileSync(luu); fs.unlinkSync(luu); } catch (e) { if (!goc) continue; } // cửa sổ khác vừa trả rồi
+      ghiNguyenTu(that, goc); doi = true;
+    }
+  }
+  if (!khoa) { if (doi && fs.existsSync(f)) { cp.spawn('wscript.exe', [f], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); ghi('Đã bật lại cầu nối Telegram.'); } return; }
+  const chay = await cauNoiDangChay();
+  if (!chay.length) return;
+  if (chay.some((x) => x.con > 0)) { ghi('Đang khoá: AI đang làm việc qua Telegram, đợi xong sẽ tắt cầu nối.'); henCauNoi = setTimeout(() => { if (dangMo === false) doiCauNoi(true).catch(() => {}); }, 2 * PHUT); return; }
+  await chayPS("Get-CimInstance Win32_Process -Filter \"Name='wscript.exe'\" | Where-Object { " + ds.map(([x]) => '$_.CommandLine -match ' + mauDuong(x)).join(' -or ') + " } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }");
+  for (const x of chay) { try { process.kill(x.pid); } catch (e) { /* đã tắt */ } }
+  ghi('Đang khoá: đã tắt cầu nối Telegram.');
 }
 
 function deactivate() {
