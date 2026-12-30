@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.3.0 (30/12/2026)
+- Dự án phần mềm làm theo từng phase, mỗi phase phải qua cửa kiểm định bằng công cụ độc lập. Từng yêu cầu được đánh số, AI khác soát thiết kế trước khi viết code. Máy cũ bấm lại file 01 để cài đủ công cụ.
+
 ## 9.2.4 (23/12/2026)
 - Đổi nút Gemini 4 Hydrogen trên cầu nối Telegram sang Gemini 4 Neon Extra high.
 
