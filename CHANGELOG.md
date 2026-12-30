@@ -1,5 +1,8 @@
 # Lịch sử các bản
 
+## 9.3.1 (30/12/2026)
+- Trước khi làm phần mềm, AI gợi ý và hỏi Sếp chọn 1 trong 3 mức bảo mật (Nhẹ, Vừa, Cao), chỉ kiểm định đúng phần mức đó cần, đỡ tốn thời gian và token
+
 ## 9.3.0 (30/12/2026)
 - Dự án phần mềm làm theo từng phase, mỗi phase phải qua cửa kiểm định bằng công cụ độc lập. Từng yêu cầu được đánh số, AI khác soát thiết kế trước khi viết code. Máy cũ bấm lại file 01 để cài đủ công cụ.
 
